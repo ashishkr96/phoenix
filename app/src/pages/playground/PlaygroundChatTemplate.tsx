@@ -89,7 +89,7 @@ export function PlaygroundChatTemplate(props: PlaygroundChatTemplateProps) {
 
   const hasTools =
     !props.disableTools &&
-    (playgroundInstance.tools.length > 0 ||
+    (playgroundInstance.functionTools.length > 0 ||
       playgroundInstance.vendorTools != null);
   const supportsResponseFormat = !props.disableResponseFormat;
   const hasResponseFormat =

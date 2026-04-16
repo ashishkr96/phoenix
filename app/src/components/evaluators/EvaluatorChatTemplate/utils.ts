@@ -39,7 +39,7 @@ export const makeLLMEvaluatorInstance = ({
       __type: "chat",
       messages: defaultMessages ?? getDefaultMessages(),
     },
-    tools: [],
+    functionTools: [],
     model: {
       ...(modelConfigByProvider[DEFAULT_MODEL_PROVIDER] ?? {
         provider: DEFAULT_MODEL_PROVIDER,

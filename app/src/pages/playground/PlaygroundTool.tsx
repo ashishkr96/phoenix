@@ -19,7 +19,7 @@ import {
   geminiToolDefinitionJSONSchema,
   openAIToolDefinitionJSONSchema,
 } from "@phoenix/schemas";
-import type { Tool } from "@phoenix/store";
+import type { FunctionTool } from "@phoenix/store";
 
 import {
   displayToCanonicalToolDefinition,
@@ -32,7 +32,7 @@ export type UpdateToolFn = (definition: unknown) => void;
 
 export type BaseToolEditorProps = {
   playgroundInstanceId: number;
-  tool: Tool;
+  tool: FunctionTool;
   /** Canonical definition converted to the current provider's display format. */
   displayDefinition: unknown;
   updateTool: UpdateToolFn;
@@ -58,7 +58,7 @@ export function PlaygroundTool({
   playgroundInstanceId,
   toolId,
 }: PlaygroundInstanceProps & {
-  toolId: Tool["id"];
+  toolId: FunctionTool["id"];
 }) {
   const updateInstance = usePlaygroundContext((state) => state.updateInstance);
   const instance = usePlaygroundContext((state) =>
@@ -71,7 +71,7 @@ export function PlaygroundTool({
 
   const toolChoice = instance.toolChoice;
   const instanceProvider = instance.model.provider;
-  const instanceTools = instance.tools;
+  const instanceTools = instance.functionTools;
   const tool = instanceTools.find((t) => t.id === toolId);
 
   if (tool == null) {
@@ -90,7 +90,7 @@ export function PlaygroundTool({
       updateInstance({
         instanceId: playgroundInstanceId,
         patch: {
-          tools: instanceTools.map((t) =>
+          functionTools: instanceTools.map((t) =>
             t.id === tool.id
               ? {
                   id: tool.id,
@@ -121,7 +121,7 @@ export function PlaygroundTool({
     updateInstance({
       instanceId: playgroundInstanceId,
       patch: {
-        tools: newTools,
+        functionTools: newTools,
         toolChoice: newToolChoice,
       },
       dirty: true,

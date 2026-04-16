@@ -66,7 +66,7 @@ const baseTestPlaygroundInstance: PlaygroundInstance = {
     invocationParameters: [],
     supportedInvocationParameters: [],
   },
-  tools: [],
+  functionTools: [],
   toolChoice: { type: "ZERO_OR_MORE" },
   repetitions: {
     1: {
@@ -93,7 +93,7 @@ const expectedPlaygroundInstanceWithIO: PlaygroundInstance = {
     invocationParameters: [],
     supportedInvocationParameters: [],
   },
-  tools: [],
+  functionTools: [],
   vendorTools: null,
   toolChoice: { type: "ZERO_OR_MORE" },
   repetitions: {
@@ -432,7 +432,7 @@ describe("transformSpanAttributesToPlaygroundInstance", () => {
           provider: "OPENAI",
           modelName: "gpt-4o",
         },
-        tools: [
+        functionTools: [
           {
             id: expect.any(Number),
             editorType: "json",
@@ -1234,7 +1234,7 @@ describe("getVariablesMapFromInstances", () => {
       invocationParameters: [],
       supportedInvocationParameters: [],
     },
-    tools: [],
+    functionTools: [],
     toolChoice: { type: "ZERO_OR_MORE" },
     repetitions: {
       1: {

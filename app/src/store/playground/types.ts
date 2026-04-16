@@ -29,7 +29,7 @@ export type CanonicalResponseFormat = {
 };
 
 /**
- * Provider-agnostic canonical tool definition stored on Tool.
+ * Provider-agnostic canonical tool definition stored on FunctionTool.
  * Isomorphic to OpenAIToolDefinition.function but named independently
  * of any provider, consistent with CanonicalToolChoice and CanonicalResponseFormat.
  */
@@ -138,7 +138,7 @@ export type ModelInvocationParameterInput =
 /**
  * A tool in the playground with a canonical (provider-agnostic) definition.
  */
-export type Tool = {
+export type FunctionTool = {
   id: number;
   editorType: PhoenixToolEditorType;
   definition: CanonicalToolDefinition;
@@ -241,7 +241,7 @@ export type PlaygroundInstanceExperiment = {
 /**
  * A single instance of the playground that has
  * - a template
- * - tools
+ * - function tools
  * - output the output of running the playground or the initial data loaded from a span or dataset
  */
 export interface PlaygroundInstance {
@@ -250,7 +250,7 @@ export interface PlaygroundInstance {
    */
   id: number;
   template: PlaygroundTemplate;
-  tools: Tool[];
+  functionTools: FunctionTool[];
   /**
    * Vendor-specific tools loaded from a span or prompt that don't fit the
    * canonical function-tool model (e.g. OpenAI namespace tools, tool_search).

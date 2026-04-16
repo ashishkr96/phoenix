@@ -25,10 +25,10 @@ import {
   generateToolId,
 } from "@phoenix/store/playground/playgroundStore";
 import type {
+  FunctionTool,
   ModelConfig,
   PlaygroundInstance,
   PlaygroundProps,
-  Tool,
 } from "@phoenix/store/playground/types";
 import { safelyStringifyJSON } from "@phoenix/utils/jsonUtils";
 import {
@@ -248,8 +248,8 @@ function taskConfigToPlaygroundProps(
       : [];
 
   // --- Tools ---
-  const tools: Tool[] = (prompt.tools?.functionTools ?? []).map(
-    (t): Tool => ({
+  const functionTools: FunctionTool[] = (prompt.tools?.functionTools ?? []).map(
+    (t): FunctionTool => ({
       id: generateToolId(),
       editorType: "json" as const,
       definition: {
@@ -349,7 +349,7 @@ function taskConfigToPlaygroundProps(
       __type: "chat",
       messages,
     },
-    tools,
+    functionTools,
     vendorTools,
     toolChoice,
   };

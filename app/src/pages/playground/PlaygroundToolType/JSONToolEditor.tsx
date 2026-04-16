@@ -48,7 +48,7 @@ export const JSONToolEditor = ({
     if (instance == null) {
       return;
     }
-    const tool = instance.tools.find((t) => t.id === toolId);
+    const tool = instance.functionTools.find((t) => t.id === toolId);
     if (tool == null || tool.definition == null) {
       return;
     }

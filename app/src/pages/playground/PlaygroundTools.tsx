@@ -45,18 +45,18 @@ export function PlaygroundTools(props: PlaygroundToolsProps) {
   if (instance == null) {
     throw new Error(`Playground instance ${instanceId} not found`);
   }
-  const { tools, vendorTools } = instance;
+  const { functionTools, vendorTools } = instance;
 
   const toolNames = useMemo(
     () =>
-      (tools ?? [])
+      (functionTools ?? [])
         .map((tool) => getToolName(tool))
         .filter((name): name is NonNullable<typeof name> => name != null),
-    [tools]
+    [functionTools]
   );
 
   const toolCount =
-    (tools?.length ?? 0) + (vendorTools?.definitions.length ?? 0);
+    (functionTools?.length ?? 0) + (vendorTools?.definitions.length ?? 0);
 
   const provider = instance.model.provider;
 
@@ -66,7 +66,7 @@ export function PlaygroundTools(props: PlaygroundToolsProps) {
 
   const switchToVendor = () => {
     // Convert function tools to vendor format
-    const definitions = tools.map(
+    const definitions = functionTools.map(
       (t) =>
         getToolDefinitionDisplay(t.definition, provider) as Record<
           string,
@@ -80,7 +80,7 @@ export function PlaygroundTools(props: PlaygroundToolsProps) {
           vendorSdk: providerToVendorSDK(provider),
           definitions,
         },
-        tools: [],
+        functionTools: [],
         toolChoice: { type: "ZERO_OR_MORE" },
       },
       dirty: true,
@@ -104,7 +104,7 @@ export function PlaygroundTools(props: PlaygroundToolsProps) {
     updateInstance({
       instanceId,
       patch: {
-        tools: canonical.map((c, i) => ({
+        functionTools: canonical.map((c, i) => ({
           id: i,
           editorType: "json" as const,
           definition: c!,
@@ -169,7 +169,7 @@ export function PlaygroundTools(props: PlaygroundToolsProps) {
           {vendorTools == null && (
             <>
               <Flex direction={"column"} gap="size-200">
-                {(tools ?? []).map((tool) => {
+                {(functionTools ?? []).map((tool) => {
                   return (
                     <PlaygroundTool
                       key={tool.id}
@@ -179,7 +179,7 @@ export function PlaygroundTools(props: PlaygroundToolsProps) {
                   );
                 })}
               </Flex>
-              {tools.length > 0 && (
+              {functionTools.length > 0 && (
                 <Flex justifyContent="end">
                   <Button size="S" onPress={switchToVendor}>
                     Switch to vendor JSON

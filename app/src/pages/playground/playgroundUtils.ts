@@ -50,7 +50,7 @@ import type {
   PlaygroundInstance,
   PlaygroundNormalizedInstance,
   PlaygroundStore,
-  Tool,
+  FunctionTool,
   ToolVendorSDK,
   VendorTools,
 } from "@phoenix/store/playground";
@@ -891,7 +891,7 @@ export function providerToVendorSDK(provider: ModelProvider): ToolVendorSDK {
 /**
  * Processes the tools from the span attributes to be used in the playground.
  * Tools that can be normalized to the canonical function-tool format are returned
- * as `Tool[]`; tools that cannot (vendor-specific types like OpenAI namespace,
+ * as `FunctionTool[]`; tools that cannot (vendor-specific types like OpenAI namespace,
  * tool_search, etc.) are collected into a `VendorTools` passthrough block.
  *
  * @param tools tools from the span attributes
@@ -901,8 +901,8 @@ export function providerToVendorSDK(provider: ModelProvider): ToolVendorSDK {
 function processAttributeTools(
   tools: LlmToolSchema,
   provider: ModelProvider
-): { functionTools: Tool[]; vendorTools: VendorTools | null } {
-  const functionTools: Tool[] = [];
+): { functionTools: FunctionTool[]; vendorTools: VendorTools | null } {
+  const functionTools: FunctionTool[] = [];
   const passthroughDefinitions: Record<string, unknown>[] = [];
 
   for (const tool of tools?.llm?.tools ?? []) {
@@ -960,7 +960,7 @@ export function getToolsFromAttributes(
   provider: ModelProvider
 ):
   | {
-      tools: Tool[];
+      tools: FunctionTool[];
       vendorTools: VendorTools | null;
       parsingErrors: never[];
     }
@@ -1127,7 +1127,7 @@ export function transformSpanAttributesToPlaygroundInstance(
       : null;
 
   const {
-    tools,
+    tools: functionTools,
     vendorTools,
     parsingErrors: toolsParsingErrors,
   } = getToolsFromAttributes(parsedAttributes, spanProvider);
@@ -1178,7 +1178,7 @@ export function transformSpanAttributesToPlaygroundInstance(
           },
         },
       },
-      tools: tools ?? basePlaygroundInstance.tools,
+      functionTools: functionTools ?? basePlaygroundInstance.functionTools,
       vendorTools: vendorTools ?? basePlaygroundInstance.vendorTools ?? null,
       ...(spanToolChoice != null ? { toolChoice: spanToolChoice } : {}),
     },
@@ -1353,7 +1353,7 @@ export const transformInvocationParametersFromAttributesToInvocationParameterInp
       })
       .filter((ip): ip is NonNullable<typeof ip> => ip != null);
   };
-export const getToolName = (tool: Tool): string | null => {
+export const getToolName = (tool: FunctionTool): string | null => {
   return tool.definition?.name ?? null;
 };
 
@@ -1393,7 +1393,7 @@ export const createTool = ({
   toolNumber: number;
   type?: PhoenixToolEditorType;
   definition?: CanonicalToolDefinition;
-}): Tool => {
+}): FunctionTool => {
   const defaultDefinition: CanonicalToolDefinition =
     definition ?? getDefaultCanonicalToolDefinition(toolNumber);
 
@@ -1714,8 +1714,8 @@ function invocationParamsToFlatObject(
 }
 
 /**
- * Convert a Tool from the Zustand store to the PromptToolFunctionInput wire format.
- * This is a passthrough because Tool.definition is already CanonicalToolDefinition,
+ * Convert a FunctionTool from the Zustand store to the PromptToolFunctionInput wire format.
+ * This is a passthrough because FunctionTool.definition is already CanonicalToolDefinition,
  * which is isomorphic to the wire format.
  */
 export function toolToPromptToolFunctionInput(tool: {
@@ -1732,18 +1732,18 @@ export function toolToPromptToolFunctionInput(tool: {
 }
 
 /**
- * Build the PromptToolsInput wire shape from a PlaygroundInstance's tools and
+ * Build the PromptToolsInput wire shape from a PlaygroundInstance's functionTools and
  * vendorTools. Returns null if the instance has no tools of either kind.
  */
 export function buildToolsInput(instance: {
-  tools: Tool[];
+  functionTools: FunctionTool[];
   vendorTools?: VendorTools | null;
   toolChoice?: CanonicalToolChoice | null;
 }) {
-  if (!instance.tools.length && !instance.vendorTools) return null;
+  if (!instance.functionTools.length && !instance.vendorTools) return null;
   return {
-    functionTools: instance.tools.length
-      ? instance.tools.map(toolToPromptToolFunctionInput)
+    functionTools: instance.functionTools.length
+      ? instance.functionTools.map(toolToPromptToolFunctionInput)
       : null,
     vendorTools: instance.vendorTools
       ? {
@@ -1869,7 +1869,7 @@ function canonicalParameters(parameters: unknown): unknown {
 
 /**
  * Convert any provider-specific raw tool definition to the canonical form
- * stored on Tool.definition (hub of the hub-and-spoke).
+ * stored on FunctionTool.definition (hub of the hub-and-spoke).
  *
  * Parses each provider schema directly — no OpenAI pivot — mirroring how
  * {@link displayToCanonicalResponseFormat} handles response format.

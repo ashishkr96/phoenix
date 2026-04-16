@@ -130,7 +130,7 @@ export const DEFAULT_INSTANCE_PARAMS = () =>
       invocationParameters: [],
       supportedInvocationParameters: [],
     },
-    tools: [],
+    functionTools: [],
     vendorTools: null,
     // Default to auto tool choice as you are probably testing the LLM for it's ability to pick
     toolChoice: { type: "ZERO_OR_MORE" },
@@ -488,7 +488,7 @@ export const createPlaygroundStore = (props: InitialPlaygroundState) => {
           return finalModel;
         })(),
         toolChoice: instance.toolChoice ?? undefined,
-        tools: instance.tools,
+        functionTools: instance.functionTools,
       };
       const messageMapPatch: Record<number, ChatMessage> = {};
       if (instance.template.__type === "chat") {

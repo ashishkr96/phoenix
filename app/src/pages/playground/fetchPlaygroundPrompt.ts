@@ -26,7 +26,10 @@ import type {
   ToolResultPart,
 } from "@phoenix/schemas/promptSchemas";
 import { fromPromptToolCallPart } from "@phoenix/schemas/toolCallSchemas";
-import type { PlaygroundInstance, Tool } from "@phoenix/store/playground";
+import type {
+  FunctionTool,
+  PlaygroundInstance,
+} from "@phoenix/store/playground";
 import {
   DEFAULT_INSTANCE_PARAMS,
   generateMessageId,
@@ -340,8 +343,8 @@ export const promptVersionToInstance = ({
             })
           : [],
     },
-    tools: (promptVersion.tools?.functionTools ?? []).map(
-      (t): Tool => ({
+    functionTools: (promptVersion.tools?.functionTools ?? []).map(
+      (t): FunctionTool => ({
         id: generateToolId(),
         editorType: "json" as const,
         definition: {

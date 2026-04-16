@@ -83,20 +83,20 @@ export function PlaygroundChatTemplateFooter({
   }
 
   const supportsToolChoice = !disableNewTool;
-  const hasFunctionTools = playgroundInstance.tools.length > 0;
+  const hasFunctionTools = playgroundInstance.functionTools.length > 0;
   const hasVendorTools = playgroundInstance.vendorTools != null;
   const hasAnyTools = hasFunctionTools || hasVendorTools;
 
   const addFunctionTool = () => {
     const patch: Partial<PlaygroundNormalizedInstance> = {
-      tools: [
-        ...playgroundInstance.tools,
+      functionTools: [
+        ...playgroundInstance.functionTools,
         createTool({
-          toolNumber: playgroundInstance.tools.length + 1,
+          toolNumber: playgroundInstance.functionTools.length + 1,
         }),
       ],
     };
-    if (playgroundInstance.tools.length === 0) {
+    if (playgroundInstance.functionTools.length === 0) {
       patch.toolChoice = { type: "ZERO_OR_MORE" };
     }
     updateInstance({

@@ -1,3 +1,4 @@
+import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -273,8 +274,6 @@ export function resolveEditor(): string {
 export type RunEditor = (editor: string, filePath: string) => void;
 
 export function spawnEditorSync(editor: string, filePath: string): void {
-  const { spawnSync } =
-    require("child_process") as typeof import("child_process");
   const result = spawnSync(editor, [filePath], { stdio: "inherit" });
   if (result.error) {
     throw result.error;

@@ -1,7 +1,13 @@
 import { createClient, type PhoenixClient } from "@arizeai/phoenix-client";
+import { getStrFromEnvironment } from "@arizeai/phoenix-config";
 
-import type { PhoenixConfig } from "./config";
+import {
+  ENV_PHOENIX_PROFILE,
+  resolvePermissions,
+  type PhoenixConfig,
+} from "./config";
 import { createPermissionMiddleware } from "./permissions";
+import { loadProfiles } from "./profiles";
 
 export interface CreatePhoenixClientOptions {
   /**
@@ -9,19 +15,29 @@ export interface CreatePhoenixClientOptions {
    */
   config: PhoenixConfig;
   /**
-   * Resolved permission scopes for the active profile. When provided, an
-   * openapi-fetch middleware enforces the allowlist before any mutating HTTP
-   * request is made. Pass an empty array to deny all mutations.
+   * Resolved permission scopes for the active profile. When omitted, the
+   * factory auto-resolves permissions from the current profile state (see
+   * below). Pass an empty array to deny all mutations; pass an explicit list
+   * to override the stored profile's scopes for this call.
    */
   permissions?: readonly string[];
   /**
-   * Active profile name — included in PermissionDeniedError messages.
+   * Active profile name — used for auto-resolution of `permissions` and
+   * included in `PermissionDeniedError` messages. Falls back to
+   * `PHOENIX_PROFILE` env var and the stored `activeProfile` when omitted.
    */
   profileName?: string;
 }
 
 /**
- * Create a Phoenix client from configuration
+ * Create a Phoenix client from configuration.
+ *
+ * Permission enforcement is applied automatically when a profile is active
+ * (either passed explicitly, set via `PHOENIX_PROFILE`, or recorded as
+ * `activeProfile` in the profiles file). With no active profile, no middleware
+ * is attached and requests proceed unchecked — the CLI only enforces
+ * permissions once the user has opted into the profile model. Callers that
+ * need to override can pass `permissions` explicitly.
  */
 export function createPhoenixClient({
   config,
@@ -49,8 +65,25 @@ export function createPhoenixClient({
     },
   });
 
-  if (permissions !== undefined) {
-    client.use(createPermissionMiddleware(permissions, profileName));
+  let effectivePermissions = permissions;
+  let effectiveProfileName = profileName;
+
+  if (effectivePermissions === undefined) {
+    const file = loadProfiles();
+    const envProfileName = getStrFromEnvironment(ENV_PHOENIX_PROFILE);
+    const resolvedName =
+      profileName ?? envProfileName ?? file.activeProfile ?? undefined;
+
+    if (resolvedName && file.profiles[resolvedName]) {
+      effectivePermissions = resolvePermissions(file, resolvedName);
+      effectiveProfileName = resolvedName;
+    }
+  }
+
+  if (effectivePermissions !== undefined) {
+    client.use(
+      createPermissionMiddleware(effectivePermissions, effectiveProfileName)
+    );
   }
 
   return client;

@@ -1,7 +1,14 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+} from "vitest";
 
 import {
   DEFAULT_PROFILES_FILE,
@@ -17,6 +24,19 @@ import {
   saveProfiles,
   validateProfileName,
 } from "../src/profiles";
+
+// ---------------------------------------------------------------------------
+// Compile-time schema shape assertions
+// ---------------------------------------------------------------------------
+
+// ProfileEntry must not have apiKey field
+expectTypeOf<ProfileEntry>().not.toHaveProperty("apiKey");
+// ProfileEntry has optional permissions array
+expectTypeOf<ProfileEntry>().toHaveProperty("permissions");
+
+// ProfilesFile has optional $schema and defaultPermissions
+expectTypeOf<ProfilesFile>().toHaveProperty("$schema");
+expectTypeOf<ProfilesFile>().toHaveProperty("defaultPermissions");
 
 // ---------------------------------------------------------------------------
 // parseProfilesFile
@@ -207,9 +227,9 @@ describe("parseProfilesFile", () => {
       profiles: {
         full: {
           endpoint: "https://example.com",
-          apiKey: "key123",
           project: "my-project",
           headers: { Authorization: "Bearer token" },
+          permissions: ["spans.read", "projects.read"],
         },
       },
     });
@@ -218,9 +238,9 @@ describe("parseProfilesFile", () => {
     if (result.ok) {
       const entry = result.data.profiles.full;
       expect(entry.endpoint).toBe("https://example.com");
-      expect(entry.apiKey).toBe("key123");
       expect(entry.project).toBe("my-project");
       expect(entry.headers).toEqual({ Authorization: "Bearer token" });
+      expect(entry.permissions).toEqual(["spans.read", "projects.read"]);
     }
   });
 
@@ -238,12 +258,12 @@ describe("parseProfilesFile", () => {
     const raw = JSON.stringify({
       version: 1,
       activeProfile: null,
-      profiles: { partial: { apiKey: "abc" } },
+      profiles: { partial: { project: "my-project" } },
     });
     const result = parseProfilesFile(raw);
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.data.profiles.partial.apiKey).toBe("abc");
+      expect(result.data.profiles.partial.project).toBe("my-project");
       expect(result.data.profiles.partial.endpoint).toBeUndefined();
     }
   });
@@ -256,9 +276,8 @@ describe("parseProfilesFile", () => {
         dev: { endpoint: "http://localhost:6006" },
         staging: {
           endpoint: "https://staging.example.com",
-          apiKey: "staging-key",
         },
-        prod: { endpoint: "https://prod.example.com", apiKey: "prod-key" },
+        prod: { endpoint: "https://prod.example.com" },
       },
     });
     const result = parseProfilesFile(raw);
@@ -266,6 +285,40 @@ describe("parseProfilesFile", () => {
     if (result.ok) {
       expect(Object.keys(result.data.profiles)).toHaveLength(3);
       expect(result.data.activeProfile).toBe("staging");
+    }
+  });
+
+  it("accepts $schema and defaultPermissions at file root", () => {
+    const raw = JSON.stringify({
+      $schema:
+        "https://raw.githubusercontent.com/Arize-ai/phoenix/v1.0.0/js/packages/phoenix-cli/schemas/profile.schema.json",
+      version: 1,
+      activeProfile: null,
+      defaultPermissions: ["projects.read", "spans.read"],
+      profiles: {},
+    });
+    const result = parseProfilesFile(raw);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.$schema).toContain("profile.schema.json");
+      expect(result.data.defaultPermissions).toEqual([
+        "projects.read",
+        "spans.read",
+      ]);
+    }
+  });
+
+  it("accepts file without $schema and defaultPermissions (both optional)", () => {
+    const raw = JSON.stringify({
+      version: 1,
+      activeProfile: null,
+      profiles: {},
+    });
+    const result = parseProfilesFile(raw);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.$schema).toBeUndefined();
+      expect(result.data.defaultPermissions).toBeUndefined();
     }
   });
 });
@@ -340,7 +393,6 @@ describe("getActiveProfile", () => {
   const devEntry: ProfileEntry = { endpoint: "http://localhost:6006" };
   const prodEntry: ProfileEntry = {
     endpoint: "https://prod.example.com",
-    apiKey: "prod-key",
   };
 
   const file: ProfilesFile = {
@@ -567,7 +619,7 @@ describe("loadProfiles / saveProfiles", () => {
       version: 1,
       activeProfile: "dev",
       profiles: {
-        dev: { endpoint: "http://localhost:6006", apiKey: "dev-key" },
+        dev: { endpoint: "http://localhost:6006", project: "dev-project" },
       },
     };
     fs.writeFileSync(profilesPath, JSON.stringify(data, null, 2), "utf-8");
@@ -576,7 +628,7 @@ describe("loadProfiles / saveProfiles", () => {
     expect(result.version).toBe(1);
     expect(result.activeProfile).toBe("dev");
     expect(result.profiles.dev.endpoint).toBe("http://localhost:6006");
-    expect(result.profiles.dev.apiKey).toBe("dev-key");
+    expect(result.profiles.dev.project).toBe("dev-project");
   });
 
   it("loads a file with multiple profiles", () => {
@@ -586,7 +638,7 @@ describe("loadProfiles / saveProfiles", () => {
       profiles: {
         dev: { endpoint: "http://localhost:6006" },
         staging: { endpoint: "https://staging.example.com" },
-        prod: { endpoint: "https://prod.example.com", apiKey: "prod-key" },
+        prod: { endpoint: "https://prod.example.com" },
       },
     };
     fs.writeFileSync(profilesPath, JSON.stringify(data, null, 2), "utf-8");
@@ -660,13 +712,12 @@ describe("loadProfiles / saveProfiles", () => {
       profiles: {
         dev: {
           endpoint: "http://localhost:6006",
-          apiKey: "dev-key",
           project: "dev-project",
           headers: { "X-Custom": "value" },
+          permissions: ["spans.read"],
         },
         prod: {
           endpoint: "https://prod.example.com",
-          apiKey: "prod-key",
         },
       },
     };

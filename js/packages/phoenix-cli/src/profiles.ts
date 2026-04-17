@@ -14,16 +14,18 @@ import { z } from "zod";
 
 import { InvalidArgumentError } from "./exitCodes";
 
-const ProfileEntrySchema = z.object({
+export const ProfileEntrySchema = z.object({
   endpoint: z.string().optional(),
-  apiKey: z.string().optional(),
   project: z.string().optional(),
   headers: z.record(z.string(), z.string()).optional(),
+  permissions: z.array(z.string()).optional(),
 });
 
-const ProfilesFileSchema = z.object({
+export const ProfilesFileSchema = z.object({
+  $schema: z.string().optional(),
   version: z.literal(1),
   activeProfile: z.union([z.string(), z.null()]),
+  defaultPermissions: z.array(z.string()).optional(),
   profiles: z.record(z.string(), ProfileEntrySchema),
 });
 
@@ -77,6 +79,7 @@ export class ProfileResolutionError extends InvalidArgumentError {
 export const DEFAULT_PROFILES_FILE: ProfilesFile = {
   version: 1,
   activeProfile: null,
+  defaultPermissions: [],
   profiles: {},
 };
 
@@ -149,6 +152,12 @@ export function parseProfilesFile(rawJson: string): ProfilesParseResult {
       return {
         ok: false,
         reason: `Profile "${name}".headers must be an object`,
+      };
+    }
+    if (field === "permissions") {
+      return {
+        ok: false,
+        reason: `Profile "${name}".permissions must be an array of strings`,
       };
     }
     return {

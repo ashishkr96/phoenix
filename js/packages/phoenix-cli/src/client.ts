@@ -1,12 +1,23 @@
 import { createClient, type PhoenixClient } from "@arizeai/phoenix-client";
 
 import type { PhoenixConfig } from "./config";
+import { createPermissionMiddleware } from "./permissions";
 
 export interface CreatePhoenixClientOptions {
   /**
    * Resolved Phoenix CLI configuration.
    */
   config: PhoenixConfig;
+  /**
+   * Resolved permission scopes for the active profile. When provided, an
+   * openapi-fetch middleware enforces the allowlist before any mutating HTTP
+   * request is made. Pass an empty array to deny all mutations.
+   */
+  permissions?: readonly string[];
+  /**
+   * Active profile name — included in PermissionDeniedError messages.
+   */
+  profileName?: string;
 }
 
 /**
@@ -14,6 +25,8 @@ export interface CreatePhoenixClientOptions {
  */
 export function createPhoenixClient({
   config,
+  permissions,
+  profileName,
 }: CreatePhoenixClientOptions): PhoenixClient {
   const baseUrl = config.endpoint;
 
@@ -29,12 +42,18 @@ export function createPhoenixClient({
     headers["Authorization"] = `Bearer ${config.apiKey}`;
   }
 
-  return createClient({
+  const client = createClient({
     options: {
       baseUrl,
       headers,
     },
   });
+
+  if (permissions !== undefined) {
+    client.use(createPermissionMiddleware(permissions, profileName));
+  }
+
+  return client;
 }
 
 export interface ResolveProjectIdOptions {

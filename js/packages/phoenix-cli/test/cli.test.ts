@@ -232,7 +232,7 @@ describe("Phoenix CLI", () => {
     );
   });
 
-  it("should register auth command with status, profiles, and switch subcommands", () => {
+  it("should register auth command with status subcommand only", () => {
     const program = createProgram();
     const authCommand = program.commands.find(
       (command) => command.name() === "auth"
@@ -241,38 +241,41 @@ describe("Phoenix CLI", () => {
     expect(authCommand).toBeDefined();
     const subcommandNames = authCommand?.commands.map((c) => c.name());
     expect(subcommandNames).toContain("status");
-    expect(subcommandNames).toContain("profile");
-    expect(subcommandNames).toContain("switch");
+    expect(subcommandNames).not.toContain("profile");
+    expect(subcommandNames).not.toContain("switch");
   });
 
-  it("should register auth profiles with list, create, and delete subcommands", () => {
+  it("should register top-level profile command with list, create, delete, use, edit, show subcommands", () => {
     const program = createProgram();
-    const authCommand = program.commands.find(
-      (command) => command.name() === "auth"
-    );
-    const profilesCommand = authCommand?.commands.find(
+    const profileCommand = program.commands.find(
       (command) => command.name() === "profile"
     );
 
-    expect(profilesCommand).toBeDefined();
-    const subcommandNames = profilesCommand?.commands.map((c) => c.name());
+    expect(profileCommand).toBeDefined();
+    const subcommandNames = profileCommand?.commands.map((c) => c.name());
     expect(subcommandNames).toEqual(
-      expect.arrayContaining(["list", "create", "delete"])
+      expect.arrayContaining([
+        "list",
+        "create",
+        "delete",
+        "use",
+        "edit",
+        "show",
+      ])
     );
   });
 
-  it("should register auth switch as a direct subcommand of auth", () => {
+  it("should register profile use as a direct subcommand of profile", () => {
     const program = createProgram();
-    const authCommand = program.commands.find(
-      (command) => command.name() === "auth"
+    const profileCommand = program.commands.find(
+      (command) => command.name() === "profile"
     );
-    const switchCommand = authCommand?.commands.find(
-      (command) => command.name() === "switch"
+    const useCommand = profileCommand?.commands.find(
+      (command) => command.name() === "use"
     );
 
-    expect(switchCommand).toBeDefined();
-    // switch takes a <name> argument
-    expect(switchCommand?.registeredArguments.map((a) => a.name())).toContain(
+    expect(useCommand).toBeDefined();
+    expect(useCommand?.registeredArguments.map((a) => a.name())).toContain(
       "name"
     );
   });

@@ -7,6 +7,7 @@ import {
 } from "@arizeai/phoenix-config";
 
 import {
+  type ProfilesFile,
   getActiveProfile,
   loadProfiles,
   ProfileResolutionError,
@@ -128,7 +129,6 @@ export function loadConfigFromProfile(profileName?: string): PhoenixConfig {
   const { entry } = active;
   const config: PhoenixConfig = {};
   if (entry.endpoint) config.endpoint = entry.endpoint;
-  if (entry.apiKey) config.apiKey = entry.apiKey;
   if (entry.project) config.project = entry.project;
   if (entry.headers) config.headers = entry.headers;
   return config;
@@ -255,4 +255,30 @@ export function getConfigErrorMessage({
     "  px trace list --endpoint http://localhost:6006 --project my-project",
   ];
   return lines.join("\n");
+}
+
+/**
+ * Resolve the effective permission list for the given profile.
+ *
+ * Resolution:
+ *   - If the profile has its own `permissions` array → return it (full override, no merge).
+ *   - Else → return `file.defaultPermissions ?? []`.
+ *
+ * Profile selection follows the same priority as `loadConfigFromProfile`:
+ *   explicit profileName → PHOENIX_PROFILE env → file.activeProfile.
+ */
+export function resolvePermissions(
+  file: ProfilesFile,
+  profileName?: string
+): string[] {
+  const envProfileName = getStrFromEnvironment(ENV_PHOENIX_PROFILE);
+  const resolvedName =
+    profileName ?? envProfileName ?? file.activeProfile ?? undefined;
+  const active = getActiveProfile(file, resolvedName);
+
+  if (active?.entry.permissions !== undefined) {
+    return active.entry.permissions;
+  }
+
+  return file.defaultPermissions ?? [];
 }

@@ -24,6 +24,7 @@
   },
   "files": [
     "build",
+    "schemas",
     "package.json"
   ],
   "type": "module",
@@ -31,6 +32,7 @@
   "types": "build/index.d.ts",
   "scripts": {
     "build": "tsc && tsc-alias && chmod 755 build/index.js",
+    "build:schema": "tsx scripts/build-schema.ts",
     "clean": "rimraf build",
     "dev": "tsx src/index.ts",
     "prebuild": "pnpm run clean",

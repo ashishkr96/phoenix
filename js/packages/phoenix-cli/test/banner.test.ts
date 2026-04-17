@@ -106,10 +106,10 @@ describe("banner", () => {
           prod: {
             endpoint: "https://prod.example.com",
             project: "prod-project",
-            apiKey: "prod-key",
           },
         },
       });
+      process.env.PHOENIX_API_KEY = "env-key";
 
       const config = resolveConfig({ cliOptions: {} });
 

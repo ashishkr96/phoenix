@@ -1,4 +1,3 @@
-import { obscureApiKey } from "./auth";
 import { formatTable } from "./formatTable";
 
 export type OutputFormat = "pretty" | "json" | "raw";
@@ -6,16 +5,17 @@ export type OutputFormat = "pretty" | "json" | "raw";
 export type ProfileListEntry = {
   name: string;
   endpoint?: string;
-  apiKey?: string;
   project?: string;
+  permissions?: string[];
   active: boolean;
 };
 
 export interface FormatProfilesOutputOptions {
   /**
-   * Profiles to format.
+   * Profiles to format. Pass a single entry for mutating commands (create,
+   * edit, use, delete) and show; pass an array for list.
    */
-  profiles: ProfileListEntry[];
+  profiles: ProfileListEntry | ProfileListEntry[];
   /**
    * Output format. Defaults to `"pretty"`.
    */
@@ -26,21 +26,17 @@ export function formatProfilesOutput({
   profiles,
   format,
 }: FormatProfilesOutputOptions): string {
+  const list = Array.isArray(profiles) ? profiles : [profiles];
   const selected = format || "pretty";
-  // API keys are always masked in CLI output so agents that invoke profile
-  // commands never pull plaintext credentials into their context. Users who
-  // need the raw value can read ~/.px/profiles.json directly.
-  const masked = profiles.map((p) => ({
-    ...p,
-    apiKey: p.apiKey ? obscureApiKey(p.apiKey) : undefined,
-  }));
   if (selected === "raw") {
-    return masked.map((p) => JSON.stringify(p)).join("\n");
+    return list.map((p) => JSON.stringify(p)).join("\n");
   }
   if (selected === "json") {
-    return JSON.stringify({ profiles: masked }, null, 2);
+    return Array.isArray(profiles)
+      ? JSON.stringify({ profiles: list }, null, 2)
+      : JSON.stringify(list[0], null, 2);
   }
-  return formatProfilesPretty(profiles);
+  return formatProfilesPretty(list);
 }
 
 function formatProfilesPretty(profiles: ProfileListEntry[]): string {
@@ -52,8 +48,8 @@ function formatProfilesPretty(profiles: ProfileListEntry[]): string {
     " ": p.active ? "*" : "",
     name: p.name,
     endpoint: p.endpoint ?? "",
-    "api-key": p.apiKey ? obscureApiKey(p.apiKey) : "",
     project: p.project ?? "",
+    permissions: p.permissions ? p.permissions.join(", ") : "",
   }));
 
   return formatTable(rows);

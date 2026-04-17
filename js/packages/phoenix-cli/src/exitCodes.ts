@@ -1,3 +1,5 @@
+import { PermissionDeniedError } from "./permissions";
+
 /**
  * Semantic exit codes for the Phoenix CLI.
  *
@@ -13,6 +15,7 @@
  * |  3   | Invalid argument | Bad CLI flags, missing required args, invalid input |
  * |  4   | Auth required    | Not authenticated or insufficient permissions       |
  * |  5   | Network error    | Failed to connect to server or network request      |
+ * |  6   | Permission denied| Operation blocked by profile permission policy      |
  */
 export const ExitCode = {
   /** Command completed successfully */
@@ -27,6 +30,8 @@ export const ExitCode = {
   AUTH_REQUIRED: 4,
   /** Failed to connect to server or network request failed */
   NETWORK_ERROR: 5,
+  /** Operation blocked by profile permission policy */
+  PERMISSION_DENIED: 6,
 } as const;
 
 export type ExitCode = (typeof ExitCode)[keyof typeof ExitCode];
@@ -43,6 +48,7 @@ export class InvalidArgumentError extends Error {
  *
  * - `InvalidArgumentError` (and subclasses like `ProfileResolutionError`)
  *   map to INVALID_ARGUMENT.
+ * - `PermissionDeniedError` maps to PERMISSION_DENIED.
  * - The Fetch API throws a `TypeError` for low-level network failures such
  *   as connection refused or DNS resolution errors.
  * - All other errors fall back to the general {@link ExitCode.FAILURE} code.
@@ -50,6 +56,10 @@ export class InvalidArgumentError extends Error {
 export function getExitCodeForError(error: unknown): ExitCode {
   if (error instanceof InvalidArgumentError) {
     return ExitCode.INVALID_ARGUMENT;
+  }
+
+  if (error instanceof PermissionDeniedError) {
+    return ExitCode.PERMISSION_DENIED;
   }
 
   // TypeError is thrown by the Fetch API for network-level failures

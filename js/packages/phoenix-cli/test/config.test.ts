@@ -142,12 +142,12 @@ describe("Configuration", () => {
         version: 1,
         activeProfile: "dev",
         profiles: {
-          dev: { endpoint: "http://dev.example.com", apiKey: "dev-key" },
+          dev: { endpoint: "http://dev.example.com" },
         },
       });
       const config = loadConfigFromProfile();
       expect(config.endpoint).toBe("http://dev.example.com");
-      expect(config.apiKey).toBe("dev-key");
+      expect(config.apiKey).toBeUndefined();
     });
 
     it("loads a profile by explicit name (--profile flag)", () => {
@@ -156,12 +156,12 @@ describe("Configuration", () => {
         activeProfile: "dev",
         profiles: {
           dev: { endpoint: "http://dev.example.com" },
-          prod: { endpoint: "https://prod.example.com", apiKey: "prod-key" },
+          prod: { endpoint: "https://prod.example.com" },
         },
       });
       const config = loadConfigFromProfile("prod");
       expect(config.endpoint).toBe("https://prod.example.com");
-      expect(config.apiKey).toBe("prod-key");
+      expect(config.apiKey).toBeUndefined();
     });
 
     it("explicit profileName overrides activeProfile in file", () => {
@@ -183,13 +183,13 @@ describe("Configuration", () => {
         version: 1,
         activeProfile: null,
         profiles: {
-          staging: { endpoint: "https://staging.example.com", apiKey: "s-key" },
+          staging: { endpoint: "https://staging.example.com" },
         },
       });
       process.env.PHOENIX_PROFILE = "staging";
       const config = loadConfigFromProfile();
       expect(config.endpoint).toBe("https://staging.example.com");
-      expect(config.apiKey).toBe("s-key");
+      expect(config.apiKey).toBeUndefined();
     });
 
     it("explicit profileName argument overrides PHOENIX_PROFILE env var", () => {
@@ -243,12 +243,12 @@ describe("Configuration", () => {
       writeTempProfiles(tmpDir, {
         version: 1,
         activeProfile: "partial",
-        profiles: { partial: { apiKey: "only-key" } },
+        profiles: { partial: { project: "only-project" } },
       });
       const config = loadConfigFromProfile();
-      expect(config.apiKey).toBe("only-key");
+      expect(config.project).toBe("only-project");
+      expect(config.apiKey).toBeUndefined();
       expect(config.endpoint).toBeUndefined();
-      expect(config.project).toBeUndefined();
     });
 
     it("loads headers from profile", () => {
@@ -288,16 +288,16 @@ describe("Configuration", () => {
       expect(config.endpoint).toBe("https://prod.example.com");
     });
 
-    it("profile apiKey is included when no env override", () => {
+    it("profile does not contribute apiKey (credentials come from env/CLI only)", () => {
       writeTempProfiles(tmpDir, {
         version: 1,
         activeProfile: "prod",
         profiles: {
-          prod: { endpoint: "https://prod.example.com", apiKey: "profile-key" },
+          prod: { endpoint: "https://prod.example.com" },
         },
       });
       const config = resolveConfig({ cliOptions: {} });
-      expect(config.apiKey).toBe("profile-key");
+      expect(config.apiKey).toBeUndefined();
     });
 
     it("resolves profile via profileName argument", () => {
@@ -317,13 +317,13 @@ describe("Configuration", () => {
         version: 1,
         activeProfile: null,
         profiles: {
-          staging: { endpoint: "https://staging.example.com", apiKey: "s-key" },
+          staging: { endpoint: "https://staging.example.com" },
         },
       });
       process.env.PHOENIX_PROFILE = "staging";
       const config = resolveConfig({ cliOptions: {} });
       expect(config.endpoint).toBe("https://staging.example.com");
-      expect(config.apiKey).toBe("s-key");
+      expect(config.apiKey).toBeUndefined();
     });
 
     // --- Tier 2: env var overrides profile ---
@@ -333,7 +333,10 @@ describe("Configuration", () => {
         version: 1,
         activeProfile: "prod",
         profiles: {
-          prod: { endpoint: "https://prod.example.com", apiKey: "profile-key" },
+          prod: {
+            endpoint: "https://prod.example.com",
+            project: "prod-project",
+          },
         },
       });
       process.env.PHOENIX_HOST = "http://env-host:6006";
@@ -341,14 +344,14 @@ describe("Configuration", () => {
       const config = resolveConfig({ cliOptions: {} });
       expect(config.endpoint).toBe("http://env-host:6006");
       // Profile-only field still comes through
-      expect(config.apiKey).toBe("profile-key");
+      expect(config.project).toBe("prod-project");
     });
 
-    it("env var apiKey overrides profile apiKey", () => {
+    it("env var apiKey is used (profile never contributes apiKey)", () => {
       writeTempProfiles(tmpDir, {
         version: 1,
         activeProfile: "dev",
-        profiles: { dev: { apiKey: "profile-key" } },
+        profiles: { dev: { endpoint: "http://dev.example.com" } },
       });
       process.env.PHOENIX_API_KEY = "env-key";
 
@@ -403,7 +406,6 @@ describe("Configuration", () => {
         profiles: {
           prod: {
             endpoint: "https://prod.example.com",
-            apiKey: "profile-key",
             project: "profile-project",
           },
         },
@@ -440,14 +442,14 @@ describe("Configuration", () => {
       writeTempProfiles(tmpDir, {
         version: 1,
         activeProfile: "dev",
-        profiles: { dev: { apiKey: "profile-key" } },
+        profiles: { dev: { project: "profile-project" } },
       });
 
       const config = resolveConfig({
-        cliOptions: { apiKey: undefined },
+        cliOptions: { project: undefined },
       });
 
-      expect(config.apiKey).toBe("profile-key");
+      expect(config.project).toBe("profile-project");
     });
 
     // --- merge correctness ---

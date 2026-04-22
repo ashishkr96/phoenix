@@ -15,7 +15,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-04-19T00:54:03.270120537Z"
+exclude-newer = "2026-04-19T08:34:33.894687Z"
 exclude-newer-span = "P3D"
 
 [manifest]

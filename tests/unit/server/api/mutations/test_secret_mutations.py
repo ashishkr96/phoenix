@@ -160,9 +160,15 @@ class TestSecretMutations:
         # Check secrets (order is reversed due to deduplication logic)
         batch_secrets_by_key = {s["key"]: s for s in batch_secrets}
         # Check secret with special characters
-        assert _REDACTOR.unredact(batch_secrets_by_key[secret_key_2]["value"]["value"]) == secret_value_2
+        assert (
+            _REDACTOR.unredact(batch_secrets_by_key[secret_key_2]["value"]["value"])
+            == secret_value_2
+        )
         # Check secret with whitespace trimmed
-        assert _REDACTOR.unredact(batch_secrets_by_key[secret_key_3]["value"]["value"]) == secret_value_3
+        assert (
+            _REDACTOR.unredact(batch_secrets_by_key[secret_key_3]["value"]["value"])
+            == secret_value_3
+        )
 
         # Test 4: Duplicate keys in same request (last value wins)
         secret_key_4 = f"TEST_SECRET_DUPLICATE_{token_hex(4)}"
@@ -351,7 +357,9 @@ class TestSecretMutations:
         recreated_secrets = recreate_result.data["upsertOrDeleteSecrets"]["upsertedSecrets"]
         assert len(recreated_secrets) == 1
         assert recreated_secrets[0]["key"] == secret_key_1
-        assert _REDACTOR.unredact(recreated_secrets[0]["value"]["value"]) == secret_value_1_recreated
+        assert (
+            _REDACTOR.unredact(recreated_secrets[0]["value"]["value"]) == secret_value_1_recreated
+        )
 
         # Verify re-creation via node query
         fetched_recreated = await _fetch_secret_via_node_query(gql_client, secret_key_1, self.QUERY)

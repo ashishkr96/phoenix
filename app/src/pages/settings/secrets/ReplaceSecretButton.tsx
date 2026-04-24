@@ -101,11 +101,11 @@ function ReplaceSecretDialogContent({
 export function ReplaceSecretButton({
   secretId,
   secretKey,
-  onComplete,
+  connectionId,
 }: {
   secretId: string;
   secretKey: string;
-  onComplete: () => void;
+  connectionId: string;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -133,10 +133,10 @@ export function ReplaceSecretButton({
           input: {
             secrets: [{ key: secretKey, value: value.trim() }],
           },
+          connections: [connectionId],
         },
         onCompleted: () => {
           handleClose();
-          onComplete();
           notifySuccess({
             title: "Secret updated",
             message: `${secretKey} has been replaced.`,
@@ -148,7 +148,7 @@ export function ReplaceSecretButton({
         },
       });
     },
-    [commit, handleClose, notifySuccess, onComplete, secretKey]
+    [commit, connectionId, handleClose, notifySuccess, secretKey]
   );
 
   return (

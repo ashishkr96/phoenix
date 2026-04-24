@@ -42,6 +42,7 @@ import {
 } from "@phoenix/components";
 import { AnnotationSummaryGroupTokens } from "@phoenix/components/annotation/AnnotationSummaryGroup";
 import { MeanScore } from "@phoenix/components/annotation/MeanScore";
+import { TraceAnnotationSummaryGroupTokens } from "@phoenix/components/annotation/TraceAnnotationSummaryGroup";
 import { ContextualHelp } from "@phoenix/components/core/tooltip/ContextualHelp";
 import { Truncate } from "@phoenix/components/core/utility/Truncate";
 import { compactResizeHandleCSS } from "@phoenix/components/resize";
@@ -75,12 +76,19 @@ import { DEFAULT_PAGE_SIZE } from "./constants";
 import { ProjectFilterConfigButton } from "./ProjectFilterConfigButton";
 import { ProjectTableEmpty } from "./ProjectTableEmpty";
 import { RetrievalEvaluationLabel } from "./RetrievalEvaluationLabel";
+import { getVisibleSpanAnnotationColumnNames } from "./spanAnnotationUtils";
 import { SpanColumnSelector } from "./SpanColumnSelector";
 import { SpanFilterConditionField } from "./SpanFilterConditionField";
+import { SpanNotesTableCell } from "./SpanNotesTableCell";
 import { SpanSelectionToolbar } from "./SpanSelectionToolbar";
 import { SpansTableAside } from "./SpansTableAside";
 import { spansTableCSS } from "./styles";
-import { DEFAULT_SORT, getGqlSort, makeAnnotationColumnId } from "./tableUtils";
+import {
+  DEFAULT_SORT,
+  getGqlSort,
+  makeAnnotationColumnId,
+  TRACE_ANNOTATIONS_COLUMN_ID,
+} from "./tableUtils";
 
 type SpansTableProps = {
   project: SpansTable_spans$key;
@@ -209,7 +217,9 @@ export function SpansTable(props: SpansTableProps) {
           filterCondition: { type: "String", defaultValue: null }
         ) {
           name
+          spanAnnotationNames
           ...SpanColumnSelector_annotations
+          ...SpanColumnSelector_traceAnnotations
           spans(
             first: $first
             after: $after
@@ -239,6 +249,15 @@ export function SpansTable(props: SpansTableProps) {
                       cost
                     }
                   }
+                  traceAnnotationSummaries {
+                    labelFractions {
+                      fraction
+                      label
+                    }
+                    meanScore
+                    name
+                  }
+                  ...TraceAnnotationSummaryGroup
                 }
                 input {
                   value: truncatedValue
@@ -303,10 +322,19 @@ export function SpansTable(props: SpansTableProps) {
     (state) => state.annotationColumnVisibility
   );
   const visibleAnnotationColumnNames = useMemo(() => {
-    return Object.keys(annotationColumnVisibility).filter(
-      (name) => annotationColumnVisibility[name]
+    return getVisibleSpanAnnotationColumnNames({
+      spanAnnotationNames: data.spanAnnotationNames,
+      annotationVisibility: annotationColumnVisibility,
+    });
+  }, [data.spanAnnotationNames, annotationColumnVisibility]);
+  const traceAnnotationColumnVisibility = useTracingContext(
+    (state) => state.traceAnnotationColumnVisibility
+  );
+  const visibleTraceAnnotationColumnNames = useMemo(() => {
+    return Object.keys(traceAnnotationColumnVisibility).filter(
+      (name) => traceAnnotationColumnVisibility[name]
     );
-  }, [annotationColumnVisibility]);
+  }, [traceAnnotationColumnVisibility]);
 
   const tableData = useMemo(() => {
     const tableData = data.spans.edges.map(({ span }) => span);
@@ -345,6 +373,50 @@ export function SpansTable(props: SpansTableProps) {
               const annotation = row.original.spanAnnotationSummaries.find(
                 (annotation) => annotation.name === name
               );
+              if (!annotation) {
+                return null;
+              }
+              return <MeanScore value={annotation.meanScore} fallback={null} />;
+            },
+          } as ColumnDef<TableRow>,
+        ],
+      };
+    });
+
+  const dynamicTraceAnnotationColumns: ColumnDef<TableRow>[] =
+    visibleTraceAnnotationColumnNames.map((name) => {
+      return {
+        header: name,
+        columns: [
+          {
+            header: `labels`,
+            accessorKey: makeAnnotationColumnId(name, "label", "trace"),
+            enableSorting: false,
+            cell: ({ row }) => {
+              const annotation =
+                row.original.trace.traceAnnotationSummaries.find(
+                  (annotation) => annotation.name === name
+                );
+              if (!annotation) {
+                return null;
+              }
+              return (
+                <SummaryValueLabels
+                  name={name}
+                  labelFractions={annotation.labelFractions}
+                />
+              );
+            },
+          } as ColumnDef<TableRow>,
+          {
+            header: `mean score`,
+            accessorKey: makeAnnotationColumnId(name, "score", "trace"),
+            enableSorting: false,
+            cell: ({ row }) => {
+              const annotation =
+                row.original.trace.traceAnnotationSummaries.find(
+                  (annotation) => annotation.name === name
+                );
               if (!annotation) {
                 return null;
               }
@@ -410,7 +482,30 @@ export function SpansTable(props: SpansTableProps) {
         );
       },
     },
+    {
+      header: () => (
+        <Flex direction="row" gap="size-50">
+          <span>trace annotations</span>
+          <ContextualHelp>
+            <Heading level={3} weight="heavy">
+              Trace annotations
+            </Heading>
+            <Text>Annotations attached to the parent trace of this span.</Text>
+          </ContextualHelp>
+        </Flex>
+      ),
+      id: TRACE_ANNOTATIONS_COLUMN_ID,
+      enableSorting: false,
+      cell: ({ row }) => {
+        return (
+          <Flex direction="row" gap="size-50" wrap="wrap">
+            <TraceAnnotationSummaryGroupTokens trace={row.original.trace} />
+          </Flex>
+        );
+      },
+    },
     ...dynamicAnnotationColumns,
+    ...dynamicTraceAnnotationColumns,
   ];
   const columns: ColumnDef<TableRow>[] = [
     {
@@ -518,6 +613,22 @@ export function SpansTable(props: SpansTableProps) {
       accessorKey: "output.value",
       cell: TextCell,
       enableSorting: false,
+    },
+    {
+      header: "notes",
+      accessorKey: "spanAnnotations",
+      id: "spanNotes",
+      minSize: 50,
+      maxSize: 75,
+      enableSorting: false,
+      cell: ({ row }) => {
+        const noteCount = row.original.spanAnnotations.filter(
+          (annotation) => annotation.name === "note"
+        ).length;
+        return (
+          <SpanNotesTableCell noteCount={noteCount} spanId={row.original.id} />
+        );
+      },
     },
     {
       header: "metadata",

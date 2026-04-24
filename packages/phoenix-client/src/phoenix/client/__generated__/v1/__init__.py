@@ -277,6 +277,15 @@ class Prompt(PromptData):
     id: str
 
 
+class PromptAnthropicOutputConfig(TypedDict):
+    effort: NotRequired[Literal["low", "medium", "high", "max"]]
+
+
+class PromptAnthropicThinkingConfigAdaptive(TypedDict):
+    type: Literal["adaptive"]
+    display: NotRequired[Literal["summarized", "omitted"]]
+
+
 class PromptAnthropicThinkingConfigDisabled(TypedDict):
     type: Literal["disabled"]
 
@@ -284,12 +293,14 @@ class PromptAnthropicThinkingConfigDisabled(TypedDict):
 class PromptAnthropicThinkingConfigEnabled(TypedDict):
     type: Literal["enabled"]
     budget_tokens: int
+    display: NotRequired[Literal["summarized", "omitted"]]
 
 
 class PromptAwsInvocationParametersContent(TypedDict):
     max_tokens: NotRequired[int]
     temperature: NotRequired[float]
     top_p: NotRequired[float]
+    stop_sequences: NotRequired[Sequence[str]]
 
 
 class PromptAzureOpenAIInvocationParametersContent(TypedDict):
@@ -300,6 +311,8 @@ class PromptAzureOpenAIInvocationParametersContent(TypedDict):
     presence_penalty: NotRequired[float]
     top_p: NotRequired[float]
     seed: NotRequired[int]
+    stop: NotRequired[Sequence[str]]
+    extra_body: NotRequired[Mapping[str, Any]]
     reasoning_effort: NotRequired[Literal["none", "minimal", "low", "medium", "high", "xhigh"]]
 
 
@@ -311,6 +324,8 @@ class PromptCerebrasInvocationParametersContent(TypedDict):
     presence_penalty: NotRequired[float]
     top_p: NotRequired[float]
     seed: NotRequired[int]
+    stop: NotRequired[Sequence[str]]
+    extra_body: NotRequired[Mapping[str, Any]]
     reasoning_effort: NotRequired[Literal["none", "minimal", "low", "medium", "high", "xhigh"]]
 
 
@@ -322,6 +337,8 @@ class PromptDeepSeekInvocationParametersContent(TypedDict):
     presence_penalty: NotRequired[float]
     top_p: NotRequired[float]
     seed: NotRequired[int]
+    stop: NotRequired[Sequence[str]]
+    extra_body: NotRequired[Mapping[str, Any]]
     reasoning_effort: NotRequired[Literal["none", "minimal", "low", "medium", "high", "xhigh"]]
 
 
@@ -333,17 +350,15 @@ class PromptFireworksInvocationParametersContent(TypedDict):
     presence_penalty: NotRequired[float]
     top_p: NotRequired[float]
     seed: NotRequired[int]
+    stop: NotRequired[Sequence[str]]
+    extra_body: NotRequired[Mapping[str, Any]]
     reasoning_effort: NotRequired[Literal["none", "minimal", "low", "medium", "high", "xhigh"]]
 
 
-class PromptGoogleInvocationParametersContent(TypedDict):
-    temperature: NotRequired[float]
-    max_output_tokens: NotRequired[int]
-    stop_sequences: NotRequired[Sequence[str]]
-    presence_penalty: NotRequired[float]
-    frequency_penalty: NotRequired[float]
-    top_p: NotRequired[float]
-    top_k: NotRequired[int]
+class PromptGoogleThinkingConfig(TypedDict):
+    thinking_budget: NotRequired[int]
+    thinking_level: NotRequired[Literal["minimal", "low", "medium", "high"]]
+    include_thoughts: NotRequired[bool]
 
 
 class PromptGroqInvocationParametersContent(TypedDict):
@@ -354,6 +369,8 @@ class PromptGroqInvocationParametersContent(TypedDict):
     presence_penalty: NotRequired[float]
     top_p: NotRequired[float]
     seed: NotRequired[int]
+    stop: NotRequired[Sequence[str]]
+    extra_body: NotRequired[Mapping[str, Any]]
     reasoning_effort: NotRequired[Literal["none", "minimal", "low", "medium", "high", "xhigh"]]
 
 
@@ -365,6 +382,8 @@ class PromptMoonshotInvocationParametersContent(TypedDict):
     presence_penalty: NotRequired[float]
     top_p: NotRequired[float]
     seed: NotRequired[int]
+    stop: NotRequired[Sequence[str]]
+    extra_body: NotRequired[Mapping[str, Any]]
     reasoning_effort: NotRequired[Literal["none", "minimal", "low", "medium", "high", "xhigh"]]
 
 
@@ -376,6 +395,8 @@ class PromptOllamaInvocationParametersContent(TypedDict):
     presence_penalty: NotRequired[float]
     top_p: NotRequired[float]
     seed: NotRequired[int]
+    stop: NotRequired[Sequence[str]]
+    extra_body: NotRequired[Mapping[str, Any]]
     reasoning_effort: NotRequired[Literal["none", "minimal", "low", "medium", "high", "xhigh"]]
 
 
@@ -387,6 +408,8 @@ class PromptOpenAIInvocationParametersContent(TypedDict):
     presence_penalty: NotRequired[float]
     top_p: NotRequired[float]
     seed: NotRequired[int]
+    stop: NotRequired[Sequence[str]]
+    extra_body: NotRequired[Mapping[str, Any]]
     reasoning_effort: NotRequired[Literal["none", "minimal", "low", "medium", "high", "xhigh"]]
 
 
@@ -398,6 +421,8 @@ class PromptPerplexityInvocationParametersContent(TypedDict):
     presence_penalty: NotRequired[float]
     top_p: NotRequired[float]
     seed: NotRequired[int]
+    stop: NotRequired[Sequence[str]]
+    extra_body: NotRequired[Mapping[str, Any]]
     reasoning_effort: NotRequired[Literal["none", "minimal", "low", "medium", "high", "xhigh"]]
 
 
@@ -421,6 +446,8 @@ class PromptTogetherInvocationParametersContent(TypedDict):
     presence_penalty: NotRequired[float]
     top_p: NotRequired[float]
     seed: NotRequired[int]
+    stop: NotRequired[Sequence[str]]
+    extra_body: NotRequired[Mapping[str, Any]]
     reasoning_effort: NotRequired[Literal["none", "minimal", "low", "medium", "high", "xhigh"]]
 
 
@@ -467,6 +494,8 @@ class PromptXAIInvocationParametersContent(TypedDict):
     presence_penalty: NotRequired[float]
     top_p: NotRequired[float]
     seed: NotRequired[int]
+    stop: NotRequired[Sequence[str]]
+    extra_body: NotRequired[Mapping[str, Any]]
     reasoning_effort: NotRequired[Literal["none", "minimal", "low", "medium", "high", "xhigh"]]
 
 
@@ -827,8 +856,13 @@ class PromptAnthropicInvocationParametersContent(TypedDict):
     temperature: NotRequired[float]
     top_p: NotRequired[float]
     stop_sequences: NotRequired[Sequence[str]]
+    output_config: NotRequired[PromptAnthropicOutputConfig]
     thinking: NotRequired[
-        Union[PromptAnthropicThinkingConfigDisabled, PromptAnthropicThinkingConfigEnabled]
+        Union[
+            PromptAnthropicThinkingConfigDisabled,
+            PromptAnthropicThinkingConfigEnabled,
+            PromptAnthropicThinkingConfigAdaptive,
+        ]
     ]
 
 
@@ -857,9 +891,15 @@ class PromptFireworksInvocationParameters(TypedDict):
     fireworks: PromptFireworksInvocationParametersContent
 
 
-class PromptGoogleInvocationParameters(TypedDict):
-    type: Literal["google"]
-    google: PromptGoogleInvocationParametersContent
+class PromptGoogleInvocationParametersContent(TypedDict):
+    temperature: NotRequired[float]
+    max_output_tokens: NotRequired[int]
+    stop_sequences: NotRequired[Sequence[str]]
+    presence_penalty: NotRequired[float]
+    frequency_penalty: NotRequired[float]
+    top_p: NotRequired[float]
+    top_k: NotRequired[int]
+    thinking_config: NotRequired[PromptGoogleThinkingConfig]
 
 
 class PromptGroqInvocationParameters(TypedDict):
@@ -997,6 +1037,11 @@ class GetTracesResponseBody(TypedDict):
 class PromptAnthropicInvocationParameters(TypedDict):
     type: Literal["anthropic"]
     anthropic: PromptAnthropicInvocationParametersContent
+
+
+class PromptGoogleInvocationParameters(TypedDict):
+    type: Literal["google"]
+    google: PromptGoogleInvocationParametersContent
 
 
 class PromptMessage(TypedDict):

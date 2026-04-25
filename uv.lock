@@ -15,7 +15,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-04-21T16:57:34.149961Z"
+exclude-newer = "2026-04-22T00:31:57.240807605Z"
 exclude-newer-span = "P3D"
 
 [manifest]
@@ -795,7 +795,7 @@ requires-dist = [
 
 [[package]]
 name = "arize-phoenix-evals"
-version = "3.0.0"
+version = "3.0.1"
 source = { editable = "packages/phoenix-evals" }
 dependencies = [
     { name = "jsonpath-ng" },
